@@ -1,6 +1,7 @@
 package tty
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -21,7 +22,8 @@ func TestTMuxCaptureFailureIsReturned(t *testing.T) {
 		t.Fatalf("GetScrollbackStream() start error = %v", err)
 	}
 	contents, err := io.ReadAll(reader)
-	if err == nil || !strings.Contains(err.Error(), "capture failed") {
+	var captureErr *CaptureError
+	if !errors.As(err, &captureErr) || captureErr.Stderr != "capture failed" {
 		t.Fatalf("ReadAll() contents = %q, error = %v; want capture failure", contents, err)
 	}
 	if strings.Contains(string(contents), "capture failed") {

@@ -13,17 +13,18 @@ import (
 	"github.com/napisani/scrollbacktamer/lib/tty"
 )
 
-func setupLogging(verbose bool) {
-	if verbose {
-		logFile, err := os.OpenFile("/tmp/sbtamer.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
-		if err != nil {
-			log.Fatalf("failed to open log file: %v", err)
-		}
-		log.SetOutput(logFile)
-		log.Println("Logging started")
-	} else {
+func setupLogging(verbose bool) error {
+	if !verbose {
 		log.SetOutput(io.Discard)
+		return nil
 	}
+	logFile, err := os.OpenFile("/tmp/sbtamer.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		return fmt.Errorf("failed to open log file: %w", err)
+	}
+	log.SetOutput(logFile)
+	log.Println("Logging started")
+	return nil
 }
 
 func runScrollbackEditCmd(cmd string) error {
@@ -67,7 +68,9 @@ func main() {
 	if err := lib.ValidateSettings(settings); err != nil {
 		log.Fatalf("Invalid settings: %v", err)
 	}
-	setupLogging(settings.Verbose)
+	if err := setupLogging(settings.Verbose); err != nil {
+		log.Fatal(err)
+	}
 	log.Println("Settings: ", settings)
 
 	log.Println("Getting reader for scrollback")
